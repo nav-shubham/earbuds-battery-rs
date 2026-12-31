@@ -79,6 +79,7 @@ pub fn split_opo_frames(buf: &mut Vec<u8>) -> Vec<Vec<u8>> {
 }
 
 /// Return `true` if `frame` is a valid OPOv1 HELLO response.
+#[cfg_attr(not(any(target_os = "linux", test)), allow(dead_code))]
 pub fn is_hello_reply(frame: &[u8]) -> bool {
     frame.len() >= 7 && frame[0] == 0xAA && frame[4] == 0x00 && frame[5] == 0x81 && frame[6] == 0x23
 }
