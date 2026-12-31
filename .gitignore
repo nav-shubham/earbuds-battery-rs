@@ -1,0 +1,13 @@
+/target/
+/dist/
+*.exe
+*.sha256
+*.zip
+*.tar.*
+
+# IDE and OS
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
