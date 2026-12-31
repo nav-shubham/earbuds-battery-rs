@@ -269,9 +269,9 @@ fn list_paired_devices_winrt() -> Result<Vec<BluetoothDevice>, BatteryError> {
         let name = bdev
             .Name()
             .ok()
-            .map(|h| h.to_string())
+            .map(|h| String::from_utf16_lossy(&h))
             .filter(|s| !s.is_empty())
-            .or_else(|| info.Name().ok().map(|h| h.to_string()))
+            .or_else(|| info.Name().ok().map(|h| String::from_utf16_lossy(&h)))
             .unwrap_or_else(|| "Unknown Bluetooth Device".to_string());
         let connected = bdev.ConnectionStatus().ok() == Some(BluetoothConnectionStatus::Connected);
 
@@ -412,10 +412,7 @@ pub fn open_rfcomm(address: &str) -> Result<WinRfcommConnection, BatteryError> {
         let Ok(id_str) = svc_id.AsString() else {
             continue;
         };
-        if id_str
-            .to_string()
-            .eq_ignore_ascii_case(OPPO_RFCOMM_UUID_WIN)
-        {
+        if String::from_utf16_lossy(&id_str).eq_ignore_ascii_case(OPPO_RFCOMM_UUID_WIN) {
             target_service = Some(svc);
             break;
         }
