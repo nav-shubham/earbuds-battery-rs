@@ -268,9 +268,9 @@ pub fn list_paired_devices() -> Result<Vec<BluetoothDevice>, BatteryError> {
 pub fn system_battery(address: &str) -> Option<u8> {
     let mac = normalize_mac(address);
     if let Ok(guard) = battery_cache().lock()
-        && let Some(cached) = guard.get(&mac)
+        && let Some(Some(pct)) = guard.get(&mac)
     {
-        return *cached;
+        return Some(*pct);
     }
 
     let objects = get_managed_objects().ok()?;
@@ -660,6 +660,17 @@ pub fn open_rfcomm(
         ) {
             return Err(err);
         }
+        // Fail fast when the peer host itself is unreachable/down instead of
+        // probing all 30 RFCOMM channels against the same offline device.
+        if let BatteryError::NotConnected(ref msg) = err {
+            let lower = msg.to_ascii_lowercase();
+            if lower.contains("host is down")
+                || lower.contains("no route to host")
+                || lower.contains("network is unreachable")
+            {
+                return Err(err);
+            }
+        }
         last_err = Some(err);
         Ok(())
     };
@@ -670,6 +681,12 @@ pub fn open_rfcomm(
         match try_connect_and_hello(mac_bytes, cached, true, Duration::from_millis(2000)) {
             Ok(conn) => return Ok(conn),
             Err(e) => {
+                // Keep the cached channel if the peer merely hadn't finished
+                // releasing the previous RFCOMM session yet (EBUSY).
+                let is_busy = matches!(e, BatteryError::Backend(ref msg) if msg.to_ascii_lowercase().contains("resource busy"));
+                if is_busy {
+                    return Err(e);
+                }
                 record_err(e)?;
                 discard_cached_channel(&mac);
             }

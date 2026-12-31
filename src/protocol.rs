@@ -354,4 +354,42 @@ mod tests {
             &[0xAA, 0x07, 0x00, 0x00, 0x06, 0x01, 0x25, 0x00, 0x00]
         );
     }
+
+    #[test]
+    fn parses_real_oneplus_nord_buds_sample_frames() {
+        // Captured live from OnePlus Nord Buds (8C:64:A2:46:B0:9F) on RFCOMM channel 15.
+        let mut hello_buf = vec![
+            0xAA, 0x0D, 0x00, 0x00, 0x00, 0x81, 0x23, 0x05, 0x00, 0x00, 0xFF, 0x04, 0x40, 0x81,
+            0x04,
+        ];
+        let hello_frames = split_opo_frames(&mut hello_buf);
+        assert_eq!(hello_frames.len(), 1);
+        assert!(hello_buf.is_empty());
+        assert!(is_hello_reply(&hello_frames[0]));
+
+        let mut bat_buf = vec![
+            0xAA, 0x0F, 0x00, 0x00, 0x06, 0x81, 0x25, 0x08, 0x00, 0x00, 0x03, 0x01, 0x64, 0x02,
+            0x01, 0x03, 0x50,
+        ];
+        let bat_frames = split_opo_frames(&mut bat_buf);
+        assert_eq!(bat_frames.len(), 1);
+        assert!(bat_buf.is_empty());
+        assert_eq!(
+            parse_opo_battery_payload(&bat_frames[0]),
+            ParsedBattery {
+                left: Some(ComponentBattery {
+                    percent: 100,
+                    charging: false,
+                }),
+                right: Some(ComponentBattery {
+                    percent: 1,
+                    charging: false,
+                }),
+                case: Some(ComponentBattery {
+                    percent: 80,
+                    charging: false,
+                }),
+            }
+        );
+    }
 }
